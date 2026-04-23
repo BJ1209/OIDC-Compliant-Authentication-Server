@@ -3,6 +3,7 @@ import "dotenv/config.js";
 
 const envSchema = z.object({
   PORT: z.string(),
+  DATABASE_URL: z.string()
 });
 
 const parseEnvironment = (env: NodeJS.ProcessEnv) => {
