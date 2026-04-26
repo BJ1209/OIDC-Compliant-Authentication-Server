@@ -28,6 +28,10 @@ class APIError extends Error {
   static notfound(message = "notfound") {
     return new APIError(404, message);
   }
+
+  static internalServer(message = "internalserver") {
+    return new APIError(500, message);
+  }
 }
 
 export default APIError;

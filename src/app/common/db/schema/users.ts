@@ -1,0 +1,30 @@
+import { boolean, pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
+import { timestamps } from "../db.helpers.js";
+
+export const DEFAULT_DATA = {
+  firstNameMinLength: 2,
+  firstNameMaxLength: 45,
+
+  lastNameMaxLength: 45,
+  emailLength: 322,
+
+  passwordMinLength: 8,
+  passwordMaxLength: 66
+};
+
+export const usersTable = pgTable("users", {
+  id: uuid("id").primaryKey().notNull().defaultRandom(),
+
+  firstName: varchar("first_name", { length: DEFAULT_DATA.firstNameMaxLength }).notNull(),
+  lastName: varchar("last_name", { length: DEFAULT_DATA.lastNameMaxLength }),
+
+  email: varchar("email", { length: DEFAULT_DATA.emailLength }).notNull().unique(),
+  isVerified: boolean("is_verified").default(false).notNull(),
+
+  password: varchar("password", { length: DEFAULT_DATA.passwordMaxLength }),
+  salt: text('salt'),
+
+  refreshToken: text("refresh_token"),
+
+  ...timestamps
+});
