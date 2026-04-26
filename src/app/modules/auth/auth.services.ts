@@ -9,7 +9,6 @@ import { env } from "../../../env.js";
 import jwt from 'jsonwebtoken';
 import { PRIVATE_KEY, PUBLIC_KEY } from "../../common/utils/cert.js";
 
-
 export const signUp = async (data: TSignUpPayload) => {
   const { firstName, lastName, email, password } = data;
 

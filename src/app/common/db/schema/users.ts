@@ -18,6 +18,8 @@ export const usersTable = pgTable("users", {
   firstName: varchar("first_name", { length: DEFAULT_DATA.firstNameMaxLength }).notNull(),
   lastName: varchar("last_name", { length: DEFAULT_DATA.lastNameMaxLength }),
 
+  role: varchar("role", { enum: ["admin", "developer", "user"] }).notNull().default("user"),
+
   email: varchar("email", { length: DEFAULT_DATA.emailLength }).notNull().unique(),
   isVerified: boolean("is_verified").default(false).notNull(),
 
