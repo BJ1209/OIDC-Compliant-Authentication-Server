@@ -3,7 +3,11 @@ import "dotenv/config.js";
 
 const envSchema = z.object({
   PORT: z.string(),
-  DATABASE_URL: z.string()
+  DATABASE_URL: z.string(),
+
+  IMAGEKIT_PUBLIC_KEY: z.string(),
+  IMAGEKIT_PRIVATE_KEY: z.string(),
+  IMAGEKIT_URL_ENDPOINT: z.string()
 });
 
 const parseEnvironment = (env: NodeJS.ProcessEnv) => {

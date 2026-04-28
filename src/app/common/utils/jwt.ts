@@ -1,10 +1,7 @@
-import { createHash, createHmac, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes, } from "node:crypto";
 import jwt from 'jsonwebtoken';
-import { env } from "../../../env.js";
-
-type UserTokenPayload = {
-  id: string;
-};
+import APIError from "./api-error.js";
+import { PRIVATE_KEY, PUBLIC_KEY } from "./cert.js";
 
 export type JWTClaims = {
   iss: string,
@@ -34,26 +31,34 @@ export const hashPassword = (password) => {
   return { salt, hashedPassword };
 };
 
-export const hashPasswordUsingGivenSalt = (salt: string, password: string) => {
+export const hashUsingGivenSalt = (password: string, salt: string,) => {
   return createHmac("sha256", salt).update(password).digest('hex');
 };
 
-// export const generateAccessToken = (payload: UserTokenPayload) => {
-//   return jwt.sign(payload, env.JWT_ACCESS_TOKEN_SECRET, {
-//     expiresIn: env.JWT_ACCESS_TOKEN_EXPIRES_IN || "15m",
-//   });
-// };
+export const signToken = (claims) => {
+  try {
+    const token = jwt.sign(claims, PRIVATE_KEY, { algorithm: "RS256" });
+    return token;
+  } catch (error) {
+    throw APIError.internalServer("Internal server error");
+  }
+};
 
-// export const verifyAccessToken = (token): UserTokenPayload => {
-//   return jwt.verify(token, env.JWT_ACCESS_TOKEN_SECRET) as UserTokenPayload;
-// };
+export const verifyAndDecodeToken = (token: string) => {
+  try {
+    const decoded = jwt.verify(token!, PUBLIC_KEY);
+    if (!decoded) throw APIError.unauthorized("Invalid token");
+    return decoded;
+  } catch (error) {
+    throw APIError.unauthorized("Invalid token");
+  }
+};
 
-// export const generateRefreshToken = (payload: UserTokenPayload) => {
-//   return jwt.sign(payload, env.JWT_REFRESH_TOKEN_SECRET, {
-//     expiresIn: env.JWT_REFRESH_TOKEN_EXPIRES_IN || "7d",
-//   });
-// };
 
-// export const verifyRefreshToken = (token): UserTokenPayload => {
-//   return jwt.verify(token, env.JWT_REFRESH_TOKEN_SECRET) as UserTokenPayload;
-// };
+export const getClientId = () => randomBytes(16).toString("base64url");
+
+export const getClientSecret = () => {
+  const salt = randomBytes(32).toString("hex");
+  const clientSecret = randomBytes(32).toString("base64url");
+  return { salt, clientSecret };
+};

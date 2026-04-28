@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register Application</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(to bottom right, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 600px;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+      padding: 40px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .logo {
+      width: 56px;
+      height: 56px;
+      background: #334155;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #e2e8f0;
+      font-size: 28px;
+      font-weight: 600;
+      margin: 0 auto 20px;
+    }
+
+    h1 {
+      color: #f1f5f9;
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #94a3b8;
+      font-size: 14px;
+      font-weight: 400;
+    }
+
+    .auth-warning {
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 24px;
+      color: #92400e;
+      font-size: 13px;
+      display: none;
+    }
+
+    .auth-warning.show {
+      display: block;
+    }
+
+    .user-info-display {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 24px;
+      display: none;
+    }
+
+    .user-info-display.show {
+      display: block;
+    }
+
+    .user-info-display p {
+      color: #e2e8f0;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .user-info-display strong {
+      color: #3b82f6;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      color: #e2e8f0;
+      font-weight: 500;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      font-size: 14px;
+      background: #0f172a;
+      color: #f1f5f9;
+      font-family: inherit;
+      transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+    }
+
+    input[type="text"]::placeholder,
+    input[type="url"]::placeholder,
+    textarea::placeholder {
+      color: #64748b;
+    }
+
+    input[type="text"]:focus,
+    input[type="url"]:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #64748b;
+      background: #1e293b;
+      box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.1);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+
+    .form-row .form-group {
+      margin-bottom: 0;
+    }
+
+    .file-upload-group {
+      margin-bottom: 18px;
+    }
+
+    .file-upload-label {
+      display: block;
+      margin-bottom: 6px;
+      color: #e2e8f0;
+      font-weight: 500;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .file-upload-container {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px dashed #475569;
+      border-radius: 6px;
+      padding: 20px;
+      cursor: pointer;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .file-upload-container:hover {
+      border-color: #64748b;
+      background: #0f172a;
+    }
+
+    .file-upload-container.has-file {
+      border-color: #3b82f6;
+      background: rgba(59, 130, 246, 0.1);
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    .file-upload-text {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+
+    .file-upload-text.file-name {
+      color: #e2e8f0;
+      font-weight: 500;
+    }
+
+    .icon-preview {
+      display: none;
+      width: 60px;
+      height: 60px;
+      border-radius: 6px;
+      object-fit: cover;
+      margin-right: 12px;
+    }
+
+    .icon-preview.show {
+      display: block;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 10px 16px;
+      background: #3b82f6;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.2s, box-shadow 0.2s;
+      margin-top: 8px;
+    }
+
+    .btn-primary:hover {
+      background: #2563eb;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-primary:active {
+      background: #1d4ed8;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      background: #1e40af;
+    }
+
+    .error-message {
+      color: #ef4444;
+      font-size: 12px;
+      margin-top: 8px;
+      display: none;
+      font-weight: 400;
+    }
+
+    .success-message {
+      color: #22c55e;
+      font-size: 12px;
+      margin-top: 8px;
+      display: none;
+      font-weight: 400;
+    }
+
+    .form-group .error-message {
+      text-align: left;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .spinner {
+      border: 3px solid #334155;
+      border-top: 3px solid #3b82f6;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto;
+    }
+
+    @keyframes spin {
+      0% {
+        transform: rotate(0deg);
+      }
+
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    .success-box {
+      display: none;
+      background: #f0fdf4;
+      border: 1px solid #dcfce7;
+      border-radius: 6px;
+      padding: 16px;
+      margin-top: 20px;
+    }
+
+    .success-box.show {
+      display: block;
+    }
+
+    .success-box h3 {
+      color: #166534;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .success-box p {
+      color: #166534;
+      font-size: 13px;
+      margin-bottom: 4px;
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      background: #16a34a;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      margin-left: 8px;
+    }
+
+    .copy-btn:hover {
+      background: #15803d;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="header">
+        <div class="logo">🔧</div>
+        <h1>Register Application</h1>
+        <p class="subtitle">Create a new OAuth client for your application</p>
+      </div>
+
+      <div class="auth-warning" id="authWarning">
+        ⚠️ You need to be authenticated to register an application. Please <a
+          href="http://localhost:8080/o/authenticate" style="color: #92400e; text-decoration: underline;">sign in</a>
+        first.
+      </div>
+
+      <div class="user-info-display" id="userInfoDisplay">
+        <p>Logged in as: <strong id="userDisplayName">-</strong></p>
+        <p>Email: <strong id="userEmail">-</strong></p>
+      </div>
+
+      <form id="registerForm">
+        <!-- Display Name -->
+        <div class="form-group">
+          <label for="displayName">Application Name *</label>
+          <input type="text" id="displayName" name="displayName" placeholder="My Awesome App">
+          <div class="error-message" id="displayNameError"></div>
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <label for="description">Description *</label>
+          <textarea id="description" name="description" placeholder="Describe what your application does..."></textarea>
+          <div class="error-message" id="descriptionError"></div>
+        </div>
+
+        <!-- Homepage URL & Redirect URI -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="homepageUrl">Homepage URL *</label>
+            <input type="url" id="homepageUrl" name="homepageUrl" placeholder="https://example.com">
+            <div class="error-message" id="homepageUrlError"></div>
+          </div>
+          <div class="form-group">
+            <label for="redirectUri">Redirect URI *</label>
+            <input type="url" id="redirectUri" name="redirectUri" placeholder="https://example.com/callback">
+            <div class="error-message" id="redirectUriError"></div>
+          </div>
+        </div>
+
+        <!-- Icon Upload -->
+        <div class="file-upload-group">
+          <label class="file-upload-label">Application Icon (Optional)</label>
+          <div class="file-upload-container" id="fileUploadContainer">
+            <img class="icon-preview" id="iconPreview" alt="Icon preview">
+            <div class="file-upload-text" id="uploadText">
+              📤 Click to upload or drag and drop
+              <br>
+              <span style="font-size: 12px;">PNG, JPG or GIF (Max 2MB)</span>
+            </div>
+            <input type="file" id="icon" name="icon" class="file-input" accept="image/*">
+          </div>
+          <div class="error-message" id="iconError"></div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="submitBtn">Register Application</button>
+        <div class="error-message" id="formError"></div>
+
+        <div class="loading" id="loading">
+          <div class="spinner"></div>
+        </div>
+      </form>
+
+      <!-- Success Message -->
+      <div class="success-box" id="successBox">
+        <h3>✓ Application Registered Successfully!</h3>
+        <p><strong>Client ID:</strong> <span id="clientId"></span> <button id="clientId-btn" type="button"
+            class="copy-btn" onclick="copyToClipboard('clientId')">Copy</button></p>
+        <p><strong>Client Secret:</strong> <span id="clientSecret"></span> <button id="clientSecret-btn" type="button"
+            class="copy-btn" onclick="copyToClipboard('clientSecret')">Copy</button></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('registerForm');
+    const fileUploadContainer = document.getElementById('fileUploadContainer');
+    const fileInput = document.getElementById('icon');
+    const iconPreview = document.getElementById('iconPreview');
+    const uploadText = document.getElementById('uploadText');
+    const submitBtn = document.getElementById('submitBtn');
+    const loading = document.getElementById('loading');
+    const authWarning = document.getElementById('authWarning');
+    const userInfoDisplay = document.getElementById('userInfoDisplay');
+    const successBox = document.getElementById('successBox');
+
+    const displayNameInput = document.getElementById('displayName');
+    const descriptionInput = document.getElementById('description');
+    const homepageUrlInput = document.getElementById('homepageUrl');
+    const redirectUriInput = document.getElementById('redirectUri');
+
+    const displayNameError = document.getElementById('displayNameError');
+    const descriptionError = document.getElementById('descriptionError');
+    const homepageUrlError = document.getElementById('homepageUrlError');
+    const redirectUriError = document.getElementById('redirectUriError');
+    const iconError = document.getElementById('iconError');
+    const formError = document.getElementById('formError');
+
+    let selectedFile = null;
+    let authToken = null;
+
+    // Fetch user info on page load
+    window.addEventListener('load', async () => {
+      authToken = localStorage.getItem('authToken');
+
+      if (!authToken) {
+        authWarning.classList.add('show');
+        form.style.opacity = '0.5';
+        submitBtn.disabled = true;
+        return;
+      }
+    });
+
+    // File upload handling
+    fileUploadContainer.addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    fileUploadContainer.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      fileUploadContainer.style.borderColor = '#3b82f6';
+      fileUploadContainer.style.background = 'rgba(59, 130, 246, 0.1)';
+    });
+
+    fileUploadContainer.addEventListener('dragleave', () => {
+      fileUploadContainer.style.borderColor = '#475569';
+      fileUploadContainer.style.background = 'transparent';
+    });
+
+    fileUploadContainer.addEventListener('drop', (e) => {
+      e.preventDefault();
+      fileUploadContainer.style.borderColor = '#475569';
+      fileUploadContainer.style.background = 'transparent';
+
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        handleFileSelect(files[0]);
+      }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleFileSelect(e.target.files[0]);
+      }
+    });
+
+    function handleFileSelect(file) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        iconError.textContent = 'Please select an image file';
+        iconError.style.display = 'block';
+        selectedFile = null;
+        return;
+      }
+
+      // Validate file size (2MB)
+      if (file.size > 5 * 1024 * 1024) {
+        iconError.textContent = 'File size must be less than 2MB';
+        iconError.style.display = 'block';
+        selectedFile = null;
+        return;
+      }
+
+      iconError.textContent = '';
+      iconError.style.display = 'none';
+
+      selectedFile = file;
+      fileUploadContainer.classList.add('has-file');
+
+      // Show preview
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        iconPreview.src = e.target.result;
+        iconPreview.classList.add('show');
+        uploadText.style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearErrors() {
+      displayNameError.textContent = '';
+      descriptionError.textContent = '';
+      homepageUrlError.textContent = '';
+      redirectUriError.textContent = '';
+      iconError.textContent = '';
+      formError.textContent = '';
+
+      displayNameError.style.display = 'none';
+      descriptionError.style.display = 'none';
+      homepageUrlError.style.display = 'none';
+      redirectUriError.style.display = 'none';
+      iconError.style.display = 'none';
+      formError.style.display = 'none';
+    }
+
+    function isValidUrl(string) {
+      try {
+        new URL(string);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearErrors();
+
+      if (!authToken) {
+        authWarning.classList.add('show');
+        return;
+      }
+
+      const displayName = displayNameInput.value.trim();
+      const description = descriptionInput.value.trim();
+      const homepageUrl = homepageUrlInput.value.trim();
+      const redirectUri = redirectUriInput.value.trim();
+
+      if (!displayName) {
+        displayNameError.textContent = 'Application name is required';
+        displayNameError.style.display = 'block';
+        return;
+      }
+
+      if (!homepageUrl) {
+        homepageUrlError.textContent = 'Homepage URL is required';
+        homepageUrlError.style.display = 'block';
+        return;
+      } else if (!isValidUrl(homepageUrl)) {
+        homepageUrlError.textContent = 'Invalid URL format';
+        homepageUrlError.style.display = 'block';
+        return;
+      }
+
+      if (!redirectUri) {
+        redirectUriError.textContent = 'Redirect URI is required';
+        redirectUriError.style.display = 'block';
+        return;
+      } else if (!isValidUrl(redirectUri)) {
+        redirectUriError.textContent = 'Invalid URL format';
+        redirectUriError.style.display = 'block';
+        return;
+      }
+
+      // Prepare form data
+      const formData = new FormData();
+      formData.append('displayName', displayName);
+      formData.append('description', description);
+      formData.append('homepageUrl', homepageUrl);
+      formData.append('redirectUri', redirectUri);
+
+      if (selectedFile) {
+        formData.append('icon', selectedFile);
+      }
+
+      try {
+        submitBtn.disabled = true;
+        loading.style.display = 'block';
+
+        const response = await fetch('http://localhost:8080/c/register', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${authToken}`
+          },
+          body: formData
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          document.getElementById('clientId').textContent = data.data.clientId;
+          document.getElementById('clientSecret').textContent = data.data.clientSecret;
+          successBox.classList.add('show');
+          form.style.display = 'none';
+        } else {
+          formError.textContent = data.message || 'Registration failed. Please try again.';
+          formError.style.display = 'block';
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        formError.textContent = 'An error occurred. Please try again.';
+        formError.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        loading.style.display = 'none';
+      }
+    });
+
+    function copyToClipboard(elementId) {
+      const element = document.getElementById(elementId);
+      const text = element.textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById(`${elementId}-btn`);
+        const originalText = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => {
+          btn.textContent = originalText;
+        }, 2000);
+      });
+    }
+  </script>
+</body>
+
+</html>

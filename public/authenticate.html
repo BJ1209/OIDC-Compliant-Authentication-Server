@@ -422,6 +422,12 @@
           currentEmail = email;
           userEmailDisplay.textContent = email;
           userEmailInText.textContent = email;
+
+          // Store token in localStorage
+          if (data.data && data.data.token) {
+            localStorage.setItem('authToken', data.data.token);
+          }
+
           loginView.classList.add('hidden');
           continueView.classList.add('active');
         } else {
