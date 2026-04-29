@@ -8,6 +8,20 @@
       "when": 1777196198807,
       "tag": "0000_acoustic_killer_shrike",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1777398895827,
+      "tag": "0001_spooky_misty_knight",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1777399000771,
+      "tag": "0002_loving_runaways",
+      "breakpoints": true
     }
   ]
 }

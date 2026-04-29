@@ -1,0 +1,1 @@
+ALTER TABLE "users" RENAME COLUMN "emailVerificationCodeExpires" TO "email_verification_code_expires";

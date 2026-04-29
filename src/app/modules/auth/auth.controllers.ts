@@ -25,3 +25,13 @@ export const userInfo = (req: Request, res: Response) => {
   const jwtClaims = AuthServices.userInfo(req?.headers?.authorization!);
   APIResponse.ok(res, "user info fetched", jwtClaims);
 };
+
+export const verifyEmail = async (req: Request, res: Response) => {
+  await AuthServices.verifyEmail(req.body);
+  APIResponse.ok(res, "Email verification successful");
+};
+
+export const resendVerificationEmail = async (req: Request, res: Response) => {
+  await AuthServices.resendVerificationEmail(req.body);
+  APIResponse.ok(res, "verification email sent");
+};

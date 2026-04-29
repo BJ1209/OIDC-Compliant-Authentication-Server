@@ -7,7 +7,12 @@ const envSchema = z.object({
 
   IMAGEKIT_PUBLIC_KEY: z.string(),
   IMAGEKIT_PRIVATE_KEY: z.string(),
-  IMAGEKIT_URL_ENDPOINT: z.string()
+  IMAGEKIT_URL_ENDPOINT: z.string(),
+
+  SMTP_HOST: z.string(),
+  SMTP_PORT: z.string(),
+  SMTP_USER: z.string(),
+  SMTP_PASS: z.string()
 });
 
 const parseEnvironment = (env: NodeJS.ProcessEnv) => {

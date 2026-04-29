@@ -21,6 +21,8 @@ export const usersTable = pgTable("users", {
   role: varchar("role", { enum: ["admin", "developer", "user"] }).notNull().default("user"),
 
   email: varchar("email", { length: DEFAULT_DATA.emailLength }).notNull().unique(),
+  emailVerificationCode: varchar("email_verification_code", { length: 10 }),
+  emailVerificationCodeExpires: timestamp("email_verification_code_expires"),
   isVerified: boolean("is_verified").default(false).notNull(),
 
   password: varchar("password", { length: DEFAULT_DATA.passwordMaxLength }),
