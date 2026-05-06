@@ -21,4 +21,6 @@ router.post(
   controllers.registerClient
 );
 
+router.get("/:clientId", controllers.getClientInformation);
+
 export default router;

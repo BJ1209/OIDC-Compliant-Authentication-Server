@@ -4,18 +4,18 @@ import { usersTable } from "../../common/db/schema/users.js";
 import type { TSignInPayload } from "./dto/signIn.dto.js";
 import type { TSignUpPayload } from "./dto/signup.dto.js";
 import APIError from "../../common/utils/api-error.js";
-import { hashPassword, hashUsingGivenSalt, signToken, type JWTClaims } from "../../common/utils/jwt.js";
+import { generateShortCodeForSignin, hashPassword, hashUsingGivenSalt, signToken, verifyAndDecodeToken, type JWTClaims } from "../../common/utils/jwt.js";
 import { env } from "../../../env.js";
-import jwt from 'jsonwebtoken';
-import { PUBLIC_KEY } from "../../common/utils/cert.js";
 import { generateVerificationCode } from "../../common/utils/common.js";
 import { verificationCodeEmailTemplate } from "../../common/mailer/template.js";
 import { sendMail } from "../../common/mailer/mailer.js";
 import type { TVerifyEmailPayload } from "./dto/verifyEmail.dto.js";
 import type { TResendVerificationEmailPayload } from "./dto/resendVerificationEmail.dto.js";
+import { internalClients } from "../../default/internal-clients.js";
+import { clientsTable } from "../../common/db/schema/clients.js";
 
 const sendVerificationEmail = async (firstName, email) => {
-  const EXIPIRY_MINS = 1;
+  const EXIPIRY_MINS = 5;
 
   const verificationCode = generateVerificationCode(8);
   const verificationCodeExpires = new Date(new Date().getTime() + EXIPIRY_MINS * 60 * 1000);
@@ -65,7 +65,7 @@ export const signUp = async (data: TSignUpPayload) => {
   return user?.id;
 };
 
-export const signIn = async (data: TSignInPayload) => {
+export const signInToInternalClient = async (data: TSignInPayload) => {
   const { email, password } = data;
 
   const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email));
@@ -83,7 +83,7 @@ export const signIn = async (data: TSignInPayload) => {
     sub: user.id,
     email,
     email_verified: String(user.isVerified),
-    exp: now + (60 * 60),
+    exp: now + (10 * 60),
     given_name: user.firstName ?? "",
     family_name: user.lastName ?? undefined,
     name: [user.firstName, user.lastName].filter(Boolean).join(" "),
@@ -95,11 +95,39 @@ export const signIn = async (data: TSignInPayload) => {
   return token;
 };
 
-export const userInfo = (authHeader: string) => {
-  if (!authHeader || !authHeader?.startsWith("Bearer ")) throw APIError.unauthorized("Missing or invalid Authorization header");
-  const token = authHeader.split("Bearer ")[1];
+export const signIn = async (clientId: any, data: TSignInPayload) => {
+  const { email, password } = data;
+  if (!clientId) throw APIError.badRequest("No clientId found");
 
-  const decoded = jwt.verify(token!, PUBLIC_KEY) as JWTClaims;
+  const [client] = await db.select().from(clientsTable).where(eq(clientsTable.clientId, clientId));
+  if (!client) throw APIError.badRequest(`No client found for ${clientId}`);
+
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email));
+  if (!user) throw APIError.notfound(`User with ${email} does not exist`);
+
+  const hashedPassword = hashUsingGivenSalt(password, user.salt!);
+
+  if (user.password !== hashedPassword) throw APIError.badRequest("Invalid Email or Password");
+
+  const signInShortCode = generateShortCodeForSignin();
+  const signInShortCodeExpires = new Date(new Date().getTime() + 10 * 60 * 1000);
+
+  await db.update(usersTable).set({
+    signInShortCode,
+    signInShortCodeExpires
+  });
+
+  return {
+    redirect_uri: client.redirectUri,
+    signInShortCode
+  };
+};
+
+export const userInfo = (authToken: string) => {
+  if (!authToken) throw APIError.unauthorized("Missing or invalid Authorization token");
+  const token = authToken;
+
+  const decoded = verifyAndDecodeToken(token) as JWTClaims;
 
   return decoded;
 };

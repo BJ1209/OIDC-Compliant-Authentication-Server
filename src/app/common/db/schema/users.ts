@@ -30,5 +30,8 @@ export const usersTable = pgTable("users", {
 
   refreshToken: text("refresh_token"),
 
+  signInShortCode: varchar("sign_in_short_code", { length: 24 }),
+  signInShortCodeExpires: timestamp("sign_in_short_code_expires"),
+
   ...timestamps
 });

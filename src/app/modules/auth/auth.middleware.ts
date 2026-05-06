@@ -9,10 +9,9 @@ import { eq } from "drizzle-orm";
 import type { ROLE } from "../../types/index.js";
 
 export const authenticate = async (req: Request, _: Response, next: NextFunction) => {
-  const authHeader = req?.headers?.authorization;
+  const token = req.cookies.token || req?.headers?.authorization?.split("Bearer ")[1];
 
-  if (!authHeader || !authHeader?.startsWith("Bearer ")) throw APIError.unauthorized("Not Authenticated");
-  const token = authHeader.split("Bearer ")[1];
+  if (!token) throw APIError.unauthorized("Not Authenticated");
 
   try {
     const decoded = jwt.verify(token!, PUBLIC_KEY) as JWTClaims;

@@ -1,7 +1,7 @@
 services:
   postgresdb:
     image: postgres:17
-    container_name: chaicode-cohort
+    container_name: oidc-auth
     restart: always
     ports:
       - "5432:5432"

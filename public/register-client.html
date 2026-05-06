@@ -82,6 +82,21 @@
       display: block;
     }
 
+    .unauthorized-view {
+      display: none;
+      background: #111827;
+      border: 1px solid #7f1d1d;
+      border-radius: 6px;
+      padding: 20px;
+      margin-bottom: 24px;
+      color: #f8d7da;
+      text-align: center;
+    }
+
+    .unauthorized-view.show {
+      display: block;
+    }
+
     .user-info-display {
       background: #0f172a;
       border: 1px solid #334155;
@@ -355,9 +370,19 @@
         <p class="subtitle">Create a new OAuth client for your application</p>
       </div>
 
+      <div class="unauthorized-view" id="unauthorizedView">
+        <h2>Unauthorized</h2>
+        <p id="unauthorizedText">You must be signed in to register an application.</p>
+        <p style="margin-top: 12px;">
+          <a href="http://localhost:8080/o/authenticate?clientId=6779ef20e75817b79602"
+            style="color: #fca311; text-decoration: underline;">Sign in</a> and try again.
+        </p>
+      </div>
+
       <div class="auth-warning" id="authWarning">
         ⚠️ You need to be authenticated to register an application. Please <a
-          href="http://localhost:8080/o/authenticate" style="color: #92400e; text-decoration: underline;">sign in</a>
+          href="http://localhost:8080/o/authenticate?clientId=6779ef20e75817b79602"
+          style="color: #92400e; text-decoration: underline;">sign in</a>
         first.
       </div>
 
@@ -457,14 +482,48 @@
     let authToken = null;
 
     // Fetch user info on page load
-    window.addEventListener('load', async () => {
-      authToken = localStorage.getItem('authToken');
+    const unauthorizedView = document.getElementById('unauthorizedView');
+    const unauthorizedText = document.getElementById('unauthorizedText');
 
-      if (!authToken) {
-        authWarning.classList.add('show');
-        form.style.opacity = '0.5';
-        submitBtn.disabled = true;
-        return;
+    const showUnauthorized = (message) => {
+      unauthorizedText.textContent = message;
+      unauthorizedView.classList.add('show');
+      authWarning.classList.remove('show');
+      form.style.display = 'none';
+      userInfoDisplay.classList.remove('show');
+      submitBtn.disabled = true;
+    };
+
+    const showForm = () => {
+      unauthorizedView.classList.remove('show');
+      authWarning.classList.remove('show');
+      form.style.display = 'block';
+      userInfoDisplay.classList.add('show');
+      submitBtn.disabled = false;
+    };
+
+    window.addEventListener('load', async () => {
+      try {
+        const response = await fetch('http://localhost:8080/o/userinfo', {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${authToken}`
+          }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data?.success) {
+          showUnauthorized('Unauthorized: unable to verify user session.');
+          return;
+        }
+
+        document.getElementById('userDisplayName').textContent = data.data.name || data.data.email || 'Unknown user';
+        document.getElementById('userEmail').textContent = data.data.email || '-';
+        showForm();
+      } catch (error) {
+        console.error('User info error:', error);
+        showUnauthorized('Unauthorized: failed to verify your session.');
       }
     });
 
@@ -563,11 +622,6 @@
       e.preventDefault();
       clearErrors();
 
-      if (!authToken) {
-        authWarning.classList.add('show');
-        return;
-      }
-
       const displayName = displayNameInput.value.trim();
       const description = descriptionInput.value.trim();
       const homepageUrl = homepageUrlInput.value.trim();
@@ -616,9 +670,6 @@
 
         const response = await fetch('http://localhost:8080/c/register', {
           method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${authToken}`
-          },
           body: formData
         });
 

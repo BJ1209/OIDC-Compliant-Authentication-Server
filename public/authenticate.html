@@ -217,6 +217,48 @@
       display: block;
     }
 
+    .client-description {
+      color: #cbd5e1;
+      font-size: 14px;
+      line-height: 1.6;
+      margin-top: 12px;
+    }
+
+    .client-description.hidden {
+      display: none;
+    }
+
+    .logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    .unauthorized-view {
+      display: none;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .unauthorized-view.active {
+      display: block;
+    }
+
+    .unauthorized-message {
+      color: #f8fafc;
+      font-size: 18px;
+      line-height: 1.5;
+      margin-top: 16px;
+    }
+
+    .unauthorized-description {
+      color: #94a3b8;
+      margin-top: 12px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
     .user-info {
       background: #0f172a;
       padding: 24px;
@@ -302,11 +344,12 @@
   <div class="container">
     <div class="card">
       <!-- Login View -->
-      <div class="login-view" id="loginView">
+      <div class="login-view hidden" id="loginView">
         <div class="header">
-          <div class="logo">🔐</div>
-          <h1>Sign In</h1>
-          <p class="subtitle">Enter your credentials to continue</p>
+          <div class="logo" id="clientIcon">🔐</div>
+          <h1 id="pageTitle">Sign In</h1>
+          <p class="subtitle" id="pageSubtitle">Enter your credentials to continue</p>
+          <p class="client-description hidden" id="clientDescription"></p>
         </div>
 
         <form id="signinForm">
@@ -338,6 +381,15 @@
         </div>
       </div>
 
+      <!-- Unauthorized View -->
+      <div class="unauthorized-view" id="unauthorizedView">
+        <div class="header">
+          <h1>Unauthorized</h1>
+        </div>
+        <p class="unauthorized-message" id="unauthorizedMessage">You are not authorized to view this page.</p>
+        <p class="unauthorized-description">Please check the sign-in link or contact the application owner.</p>
+      </div>
+
       <!-- Continue View (Google-like) -->
       <div class="continue-view" id="continueView">
         <div class="header">
@@ -363,6 +415,12 @@
   <script>
     const loginView = document.getElementById('loginView');
     const continueView = document.getElementById('continueView');
+    const unauthorizedView = document.getElementById('unauthorizedView');
+    const unauthorizedMessage = document.getElementById('unauthorizedMessage');
+    const pageTitle = document.getElementById('pageTitle');
+    const pageSubtitle = document.getElementById('pageSubtitle');
+    const clientDescription = document.getElementById('clientDescription');
+    const clientIcon = document.getElementById('clientIcon');
     const form = document.getElementById('signinForm');
     const emailInput = document.getElementById('email');
     const passwordInput = document.getElementById('password');
@@ -376,6 +434,59 @@
     const userEmailInText = document.getElementById('userEmailInText');
 
     let currentEmail = '';
+    const clientId = new URLSearchParams(window.location.search).get('clientId');
+
+    const showUnauthorized = (message) => {
+      loginView.classList.add('hidden');
+      continueView.classList.remove('active');
+      unauthorizedView.classList.add('active');
+      unauthorizedMessage.textContent = message || 'Unauthorized access. Please check the link and try again.';
+    };
+
+    const setClientInfo = (client) => {
+      if (client.iconUrl) {
+        clientIcon.innerHTML = `<img src="${client.iconUrl}" alt="${client.displayName} icon">`;
+      } else {
+        clientIcon.textContent = '🔐';
+      }
+
+      pageTitle.textContent = `Sign in to ${client.displayName}`;
+      pageSubtitle.textContent = `Use your account to continue to ${client.displayName}.`;
+
+      if (client.description) {
+        clientDescription.textContent = client.description;
+        clientDescription.classList.remove('hidden');
+      } else {
+        clientDescription.classList.add('hidden');
+      }
+
+      loginView.classList.remove('hidden');
+      unauthorizedView.classList.remove('active');
+    };
+
+    const initClient = async () => {
+      if (!clientId) {
+        showUnauthorized('Unauthorized request. Client ID is missing from the sign-in link.');
+        return;
+      }
+
+      try {
+        const response = await fetch(`/c/${encodeURIComponent(clientId)}`);
+        const data = await response.json();
+
+        if (!response.ok || !data?.success) {
+          showUnauthorized('Unauthorized request. Client information could not be loaded.');
+          return;
+        }
+
+        setClientInfo(data.data);
+      } catch (error) {
+        console.error('Client lookup error:', error);
+        showUnauthorized('Unauthorized request. Please try again later.');
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', initClient);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -405,7 +516,7 @@
       }
 
       try {
-        const response = await fetch('/o/authenticate', {
+        const response = await fetch(`/o/authenticate?clientId=${clientId}`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
@@ -422,11 +533,6 @@
           currentEmail = email;
           userEmailDisplay.textContent = email;
           userEmailInText.textContent = email;
-
-          // Store token in localStorage
-          if (data.data && data.data.token) {
-            localStorage.setItem('authToken', data.data.token);
-          }
 
           loginView.classList.add('hidden');
           continueView.classList.add('active');

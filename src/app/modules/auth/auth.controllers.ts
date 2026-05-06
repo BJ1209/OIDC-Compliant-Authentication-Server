@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import path from 'node:path';
 import * as AuthServices from './auth.services.js';
 import APIResponse from '../../common/utils/api-response.js';
+import { internalClients } from '../../default/internal-clients.js';
 
 export const showAuthenticatePage = (_: Request, res: Response) => {
   return res.sendFile(path.resolve("public", "authenticate.html"));
@@ -17,12 +18,29 @@ export const signUp = async (req: Request, res: Response) => {
 };
 
 export const signIn = async (req: Request, res: Response) => {
-  const token = await AuthServices.signIn(req.body);
-  APIResponse.ok(res, "Sign-in successful", { token });
+  const clientId = req?.query?.clientId ?? "";
+  const isInternalClient = internalClients.find(c => c.clientId == clientId);
+
+  if (isInternalClient) {
+    const token = await AuthServices.signInToInternalClient(req.body);
+
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: true,
+      maxAge: 10 * 60 * 1000,
+    });
+
+    APIResponse.ok(res, "Sign-in successful", { token });
+  } else {
+    const { redirect_uri, signInShortCode } = await AuthServices.signIn(clientId, req.body);
+    APIResponse.redirect(res, "Redirecting with sign in code", `${redirect_uri}?code=${signInShortCode}`);
+  }
 };
 
 export const userInfo = (req: Request, res: Response) => {
-  const jwtClaims = AuthServices.userInfo(req?.headers?.authorization!);
+  const authToken = req.cookies?.token || req?.headers?.authorization?.split("Bearer ")?.[1];
+
+  const jwtClaims = AuthServices.userInfo(authToken);
   APIResponse.ok(res, "user info fetched", jwtClaims);
 };
 

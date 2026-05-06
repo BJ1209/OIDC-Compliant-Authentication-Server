@@ -62,3 +62,5 @@ export const getClientSecret = () => {
   const clientSecret = randomBytes(32).toString("base64url");
   return { salt, clientSecret };
 };
+
+export const generateShortCodeForSignin = () => randomBytes(8).toString('hex');
