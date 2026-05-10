@@ -31,8 +31,8 @@ export const hashPassword = (password) => {
   return { salt, hashedPassword };
 };
 
-export const hashUsingGivenSalt = (password: string, salt: string,) => {
-  return createHmac("sha256", salt).update(password).digest('hex');
+export const hashUsingGivenSalt = (item: string, salt: string,) => {
+  return createHmac("sha256", salt).update(item).digest('hex');
 };
 
 export const signToken = (claims) => {
@@ -64,3 +64,41 @@ export const getClientSecret = () => {
 };
 
 export const generateShortCodeForSignin = () => randomBytes(8).toString('hex');
+
+export const generateAccessToken = (claims) => {
+  try {
+    const token = jwt.sign(claims, PRIVATE_KEY, { algorithm: "RS256", expiresIn: '15m' });
+    return token;
+  } catch (error) {
+    throw APIError.internalServer("Internal server error");
+  }
+};
+
+export const verifyAndDecodeAccessToken = (token: string) => {
+  try {
+    const decoded = jwt.verify(token!, PUBLIC_KEY);
+    if (!decoded) throw APIError.unauthorized("Invalid token");
+    return decoded;
+  } catch (error) {
+    throw APIError.unauthorized("Invalid token");
+  }
+};
+
+export const generateRefreshToken = (claims: { id: string; }) => {
+  try {
+    const token = jwt.sign(claims, PRIVATE_KEY, { algorithm: "RS256", expiresIn: '15m' });
+    return token;
+  } catch (error) {
+    throw APIError.internalServer("Internal server error");
+  }
+};
+
+export const verifyAndDecodeRefreshToken = (token: string) => {
+  try {
+    const decoded = jwt.verify(token!, PUBLIC_KEY);
+    if (!decoded) throw APIError.unauthorized("Invalid token");
+    return decoded;
+  } catch (error) {
+    throw APIError.unauthorized("Invalid token");
+  }
+};

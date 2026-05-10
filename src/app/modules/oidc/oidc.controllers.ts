@@ -9,9 +9,11 @@ export const openIdConfig = (_: Request, res: Response) => {
   return res.json({
     issuer: ISSUER,
     authorization_endpoint: `${ISSUER}/o/authenticate`,
-    token_endpoint: `${ISSUER}/o/token`,
     userinfo_endpoint: `${ISSUER}/o/userinfo`,
-    jwks_uri: `${ISSUER}/.well-known/jwks.json`
+    jwks_uri: `${ISSUER}/.well-known/jwks.json`,
+    token_endpoint: `${ISSUER}/o/token`,
+    end_session_endpoint: `${ISSUER}/o/end-session`, // logout from all clients
+    revocation_endpoint: `${ISSUER}/o/revoke`, // logout just from the client
   });
 };
 

@@ -1,18 +1,42 @@
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { db } from "../../common/db/index.js";
 import { usersTable } from "../../common/db/schema/users.js";
 import type { TSignInPayload } from "./dto/signIn.dto.js";
 import type { TSignUpPayload } from "./dto/signup.dto.js";
 import APIError from "../../common/utils/api-error.js";
-import { generateShortCodeForSignin, hashPassword, hashUsingGivenSalt, signToken, verifyAndDecodeToken, type JWTClaims } from "../../common/utils/jwt.js";
+import { generateAccessToken, generateRefreshToken, generateShortCodeForSignin, hashPassword, hashUsingGivenSalt, signToken, verifyAndDecodeAccessToken, verifyAndDecodeToken, type JWTClaims } from "../../common/utils/jwt.js";
 import { env } from "../../../env.js";
 import { generateVerificationCode } from "../../common/utils/common.js";
 import { verificationCodeEmailTemplate } from "../../common/mailer/template.js";
 import { sendMail } from "../../common/mailer/mailer.js";
 import type { TVerifyEmailPayload } from "./dto/verifyEmail.dto.js";
 import type { TResendVerificationEmailPayload } from "./dto/resendVerificationEmail.dto.js";
-import { internalClients } from "../../default/internal-clients.js";
 import { clientsTable } from "../../common/db/schema/clients.js";
+import type { TTokenGenerationPayload } from "./dto/tokenGeneration.dto.js";
+import { signInCodesTable } from "../../common/db/schema/signInCodes.js";
+import { refreshTokensTable } from "../../common/db/schema/refreshTokens.js";
+import type { TEndSessionPayload } from "./dto/endSession.dto.js";
+import type { TRevokeRefreshTokenPayload } from "./dto/revokeRefreshToken.dto.js";
+import type { TRefreshTokensPayload } from "./dto/refreshTokens.dto.js";
+
+const getJWTClaims = (user) => {
+  const issuer = `http://localhost:${env.PORT}`;
+  const now = Math.floor(Date.now() / 1000);
+
+  const claims: JWTClaims = {
+    iss: issuer,
+    sub: user.id,
+    email: user.email,
+    email_verified: String(user.isVerified),
+    exp: now + (10 * 60),
+    given_name: user.firstName ?? "",
+    family_name: user.lastName ?? undefined,
+    name: [user.firstName, user.lastName].filter(Boolean).join(" "),
+    picture: undefined
+  };
+
+  return claims;
+};
 
 const sendVerificationEmail = async (firstName, email) => {
   const EXIPIRY_MINS = 5;
@@ -75,20 +99,7 @@ export const signInToInternalClient = async (data: TSignInPayload) => {
 
   if (user.password !== hashedPassword) throw APIError.badRequest("Invalid Email or Password");
 
-  const issuer = `http://localhost:${env.PORT}`;
-  const now = Math.floor(Date.now() / 1000);
-
-  const claims: JWTClaims = {
-    iss: issuer,
-    sub: user.id,
-    email,
-    email_verified: String(user.isVerified),
-    exp: now + (10 * 60),
-    given_name: user.firstName ?? "",
-    family_name: user.lastName ?? undefined,
-    name: [user.firstName, user.lastName].filter(Boolean).join(" "),
-    picture: undefined
-  };
+  const claims = getJWTClaims(user);
 
   const token = signToken(claims);
 
@@ -109,17 +120,19 @@ export const signIn = async (clientId: any, data: TSignInPayload) => {
 
   if (user.password !== hashedPassword) throw APIError.badRequest("Invalid Email or Password");
 
-  const signInShortCode = generateShortCodeForSignin();
-  const signInShortCodeExpires = new Date(new Date().getTime() + 10 * 60 * 1000);
+  const code = generateShortCodeForSignin();
+  const codeExpires = new Date(new Date().getTime() + 5 * 60 * 1000);
 
-  await db.update(usersTable).set({
-    signInShortCode,
-    signInShortCodeExpires
+  await db.insert(signInCodesTable).values({
+    code,
+    expiresAt: codeExpires,
+    userId: user.id,
+    clientId: client.id,
   });
 
   return {
     redirect_uri: client.redirectUri,
-    signInShortCode
+    code
   };
 };
 
@@ -162,4 +175,131 @@ export const resendVerificationEmail = async (data: TResendVerificationEmailPayl
     emailVerificationCode: verificationCode,
     emailVerificationCodeExpires: verificationCodeExpires,
   });
+};
+
+export const generateTokens = async (data: TTokenGenerationPayload) => {
+  const { code, clientId, clientSecret } = data;
+
+  // check for code
+  const [codeItem] = await db.select().from(signInCodesTable).where(eq(signInCodesTable.code, code));
+  if (!codeItem)
+    throw APIError.unauthorized("Invalid autherization code");
+
+  // code expiry
+  if (new Date(codeItem.expiresAt).getTime() < new Date().getTime()) {
+    await db.delete(signInCodesTable).where(eq(signInCodesTable.code, code));
+    throw APIError.unauthorized("Autherization code expired");
+  }
+
+  // check code for correct client
+  if (codeItem.clientId !== clientId)
+    throw APIError.unauthorized("Invalid Client");
+
+  // client exist
+  const [client] = await db.select().from(clientsTable).where(eq(clientsTable.clientId, clientId));
+  if (!client) throw APIError.unauthorized("Invalid Client");
+
+  // check client secret
+  const hashedClientSecret = hashUsingGivenSalt(clientSecret, client.clientSalt);
+  if (hashedClientSecret !== client.clientSecret)
+    throw APIError.unauthorized("Invalid Client");
+
+  await db.delete(signInCodesTable).where(eq(signInCodesTable.code, code));
+
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, codeItem.userId));
+
+  const claims = getJWTClaims(user);
+
+  const accessToken = generateAccessToken(claims);
+  const refreshToken = generateRefreshToken({ id: user.id });
+
+  await db.insert(refreshTokensTable).values({
+    clientId,
+    userId: user.id,
+    token: refreshToken,
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+  });
+
+  return {
+    accessToken,
+    refreshToken
+  };
+};
+
+export const refreshTokens = async (data: TRefreshTokensPayload) => {
+  const { refreshToken, clientId, clientSecret } = data;
+
+  // check for code
+  const [tokenItem] = await db.select().from(refreshTokensTable).where(eq(refreshTokensTable.token, refreshToken));
+  if (!tokenItem)
+    throw APIError.unauthorized("Invalid refresh code");
+
+  // code expiry
+  if (new Date(tokenItem.expiresAt).getTime() < new Date().getTime()) {
+    await db.delete(refreshTokensTable).where(eq(refreshTokensTable.token, refreshToken));
+    throw APIError.unauthorized("Refresh Token expired");
+  }
+
+  // check code for correct client
+  if (tokenItem.clientId !== clientId)
+    throw APIError.unauthorized("Invalid Client");
+
+  // client exist
+  const [client] = await db.select().from(clientsTable).where(eq(clientsTable.clientId, clientId));
+  if (!client) throw APIError.unauthorized("Invalid Client");
+
+  // check client secret
+  const hashedClientSecret = hashUsingGivenSalt(clientSecret, client.clientSalt);
+  if (hashedClientSecret !== client.clientSecret)
+    throw APIError.unauthorized("Invalid Client");
+
+  await db.delete(refreshTokensTable).where(eq(refreshTokensTable.token, refreshToken));
+
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, tokenItem.userId));
+
+  const claims = getJWTClaims(user);
+
+  const accessToken = generateAccessToken(claims);
+  const newRefreshToken = generateRefreshToken({ id: user.id });
+
+  await db.insert(refreshTokensTable).values({
+    clientId,
+    userId: user.id,
+    token: newRefreshToken,
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+  });
+
+  return {
+    accessToken,
+    refreshToken: newRefreshToken
+  };
+};
+
+export const endSession = async (data: TEndSessionPayload) => {
+  const { token } = data;
+
+  const decoded = verifyAndDecodeAccessToken(token) as JWTClaims;
+
+  await db.delete(refreshTokensTable).where(eq(refreshTokensTable.userId, decoded.sub));
+};
+
+export const revokeRefreshToken = async (data: TRevokeRefreshTokenPayload) => {
+  const { token, clientId, clientSecret } = data;
+
+  const decoded = verifyAndDecodeAccessToken(token) as JWTClaims;
+
+  // client exist
+  const [client] = await db.select().from(clientsTable).where(eq(clientsTable.clientId, clientId));
+  if (!client) throw APIError.unauthorized("Invalid Client");
+
+  // check client secret
+  const hashedClientSecret = hashUsingGivenSalt(clientSecret, client.clientSalt);
+  if (hashedClientSecret !== client.clientSecret)
+    throw APIError.unauthorized("Invalid Client");
+
+  await db.delete(refreshTokensTable).where(
+    and(
+      eq(refreshTokensTable.userId, decoded.sub),
+      eq(refreshTokensTable.clientId, clientId)
+    ));
 };
